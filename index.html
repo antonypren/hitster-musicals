@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#111318">
+<title>Hitster Musicals</title>
+<style>
+  :root { --bg:#111318; --card:#1b1e26; --line:#2a2f3a; --text:#f2f2f4; --mute:#9aa0ad; --acc:#ff3d6e; --ok:#3ddc97; --warn:#ffb020; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text);
+    font:16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+  body { display:flex; flex-direction:column; min-height:100dvh;
+    padding:max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+  header { display:flex; justify-content:space-between; align-items:center; }
+  header h1 { font-size:15px; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); margin:0; font-weight:600; }
+  .icon-btn { background:none; border:0; color:var(--mute); font-size:22px; padding:6px; }
+  main { flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:22px; text-align:center; }
+  .screen { display:none; width:100%; max-width:420px; flex-direction:column; align-items:center; gap:18px; }
+  .screen.on { display:flex; }
+  .status { font-size:26px; font-weight:700; min-height:36px; }
+  .sub { color:var(--mute); font-size:15px; min-height:21px; }
+  .eq { display:flex; gap:6px; height:46px; align-items:flex-end; opacity:0; transition:opacity .3s; }
+  .eq.on { opacity:1; }
+  .eq i { width:9px; background:var(--acc); border-radius:3px; animation:eq 1s ease-in-out infinite; }
+  .eq i:nth-child(2){animation-delay:.15s} .eq i:nth-child(3){animation-delay:.3s} .eq i:nth-child(4){animation-delay:.45s} .eq i:nth-child(5){animation-delay:.6s}
+  @keyframes eq { 0%,100%{height:10px} 50%{height:46px} }
+  .big { width:100%; border:0; border-radius:18px; padding:22px 16px; font-size:21px; font-weight:700;
+    background:var(--acc); color:#fff; }
+  .big:active { transform:scale(.98); }
+  .row { display:flex; gap:12px; width:100%; }
+  .sec { flex:1; border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:14px;
+    padding:15px 10px; font-size:16px; font-weight:600; }
+  .sec:disabled { opacity:.35; }
+  .reveal { width:100%; border:1px dashed var(--line); border-radius:14px; padding:14px; color:var(--mute);
+    background:transparent; font-size:15px; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; }
+  .answer { width:100%; min-height:86px; border-radius:14px; background:var(--card); padding:14px; display:none; }
+  .answer.on { display:block; }
+  .answer b { display:block; font-size:19px; }
+  .answer span { color:var(--mute); }
+  .answer .yr { color:var(--acc); font-size:28px; font-weight:800; display:block; margin-top:4px; }
+  .msg { width:100%; border-radius:12px; padding:12px 14px; background:#2a1f12; color:#ffd89a; font-size:15px; text-align:left; display:none; }
+  .msg.on { display:block; }
+  .msg a { color:#fff; font-weight:700; }
+  footer { color:var(--mute); font-size:13px; text-align:center; padding-top:10px; }
+  footer button { background:none; border:0; color:var(--text); text-decoration:underline; font-size:13px; padding:0 2px; }
+  label { align-self:flex-start; color:var(--mute); font-size:14px; }
+  input { width:100%; padding:14px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--text); font-size:16px; }
+  code { display:block; width:100%; padding:12px; border-radius:12px; background:var(--card); border:1px solid var(--line);
+    font-size:13px; word-break:break-all; text-align:left; }
+  ol { text-align:left; color:var(--mute); padding-left:20px; margin:0; font-size:15px; }
+  ol li { margin-bottom:6px; }
+  /* scanner */
+  #scan { position:fixed; inset:0; background:#000; display:none; flex-direction:column; z-index:10; }
+  #scan.on { display:flex; }
+  #scan video { flex:1; width:100%; object-fit:cover; }
+  #scan .frame { position:absolute; left:50%; top:45%; width:64vw; max-width:300px; aspect-ratio:1; transform:translate(-50%,-50%);
+    border:3px solid rgba(255,255,255,.85); border-radius:22px; box-shadow:0 0 0 2000px rgba(0,0,0,.35); }
+  #scan .bar { position:absolute; left:0; right:0; bottom:0; padding:18px 16px max(18px, env(safe-area-inset-bottom));
+    display:flex; flex-direction:column; gap:10px; align-items:center; }
+  #scan .hint { color:#fff; font-size:16px; text-shadow:0 1px 3px #000; }
+  #scan .sec { max-width:420px; width:100%; flex:none; }
+  /* sheet */
+  #sheet { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:flex-end; z-index:20; }
+  #sheet.on { display:flex; }
+  #sheet .panel { width:100%; max-width:520px; margin:0 auto; background:var(--card); border-radius:20px 20px 0 0;
+    padding:18px 16px max(18px, env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:10px; }
+  #sheet h2 { margin:0 0 4px; font-size:17px; }
+  .dev { width:100%; text-align:left; border:1px solid var(--line); border-radius:12px; padding:12px; background:var(--bg); color:var(--text); font-size:15px; }
+  .dev.sel { border-color:var(--acc); }
+  .dev small { color:var(--mute); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hitster · Musicals</h1>
+  <button class="icon-btn" id="btnSettings" aria-label="Ρυθμίσεις">⚙︎</button>
+</header>
+
+<main>
+  <!-- 1. one-off setup -->
+  <section class="screen" id="scrSetup">
+    <div class="status">Ρύθμιση (μία φορά)</div>
+    <ol>
+      <li>Στο <b>developer.spotify.com/dashboard</b> φτιάξε app (Web API).</li>
+      <li>Ως <b>Redirect URI</b> βάλε ακριβώς αυτό:</li>
+    </ol>
+    <code id="redirectUri"></code>
+    <button class="sec" id="btnCopy" style="width:100%">Αντιγραφή Redirect URI</button>
+    <label for="cid">Client ID του app σου</label>
+    <input id="cid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="π.χ. 3f2a…">
+    <button class="big" id="btnSaveCid">Αποθήκευση</button>
+  </section>
+
+  <!-- 2. connect Spotify -->
+  <section class="screen" id="scrConnect">
+    <div class="status">Σύνδεση με Spotify</div>
+    <div class="sub">Χρειάζεται Spotify Premium. Η μουσική παίζει στην εφαρμογή Spotify, χωρίς να φαίνεται ο τίτλος.</div>
+    <button class="big" id="btnConnect">Σύνδεση</button>
+  </section>
+
+  <!-- 3. game -->
+  <section class="screen" id="scrGame">
+    <div class="eq" id="eq"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="status" id="status">Σκάναρε μια κάρτα</div>
+    <div class="sub" id="sub">Η πλευρά με το QR προς τα πάνω</div>
+    <div class="msg" id="msg"></div>
+    <button class="big" id="btnScan">📷 Σκάναρε κάρτα</button>
+    <div class="row">
+      <button class="sec" id="btnPause" disabled>⏸ Παύση</button>
+      <button class="sec" id="btnRestart" disabled>⏮ Από την αρχή</button>
+    </div>
+    <button class="reveal" id="btnReveal" disabled>Κράτα πατημένο για την απάντηση</button>
+    <div class="answer" id="answer"></div>
+  </section>
+</main>
+
+<footer id="foot"></footer>
+
+<div id="scan">
+  <video id="video" playsinline muted></video>
+  <div class="frame"></div>
+  <div class="bar">
+    <div class="hint" id="scanHint">Στόχευσε το QR της κάρτας</div>
+    <button class="sec" id="btnScanClose">Άκυρο</button>
+  </div>
+</div>
+
+<div id="sheet">
+  <div class="panel">
+    <h2>Πού να παίζει η μουσική</h2>
+    <div id="devList"></div>
+    <button class="sec" id="btnRefreshDev">Ανανέωση συσκευών</button>
+    <a class="sec" href="spotify:" style="text-align:center;text-decoration:none">Άνοιγμα Spotify</a>
+    <button class="sec" id="btnLogout">Αποσύνδεση Spotify</button>
+    <button class="sec" id="btnResetCid">Αλλαγή Client ID</button>
+    <button class="sec" id="btnSheetClose">Κλείσιμο</button>
+  </div>
+</div>
+
+<script src="jsQR.js"></script>
+<script>
+"use strict";
+/* Deck: [spotify track id, title, show, year]. Generated from the workbook. */
+const SONGS = [["3qpnUezq0wDdbX2CtJaylb","Ol' Man River","Show Boat",1927],["631sp2Rj7VCtOVfHB9Ao0O","I Got Rhythm","Girl Crazy",1930],["1MoF2Agl5fwTlSJxG305xT","Anything Goes","Anything Goes",1934],["4bOzA4VTwsxBkgUxIartQv","Summertime","Porgy and Bess",1935],["568SEFtDjKr7N2PytpA6D5","Over the Rainbow","The Wizard of Oz",1939],["1WrPa4lrIddctGWAIYYfP9","When You Wish Upon a Star","Pinocchio",1940],["4Zwt04D6mzQ9B91PqJ50ZD","White Christmas","Holiday Inn",1942],["18Lxour9k0zowOzlPIrlPF","Oh, What a Beautiful Mornin'","Oklahoma!",1943],["36m0aGKF3wugWW55ZvZ94w","You'll Never Walk Alone","Carousel",1945],["72Vb7gEgX0lsAyMv4vPWgi","There's No Business Like Show Business","Annie Get Your Gun",1946],["69PS3wtAUphkrettQaYJuB","Some Enchanted Evening","South Pacific",1949],["6xbdrkhFTOn51h8F2Q4yDN","Diamonds Are a Girl's Best Friend","Gentlemen Prefer Blondes",1949],["6qw5Qgw0kIyuvbNpxQ0n28","Luck Be a Lady","Guys and Dolls",1950],["7LqT2tbL06lpxfzOdLyu0B","Shall We Dance?","The King and I",1951],["1Uwhu0HNqCjukmsiSSnlsx","Make 'Em Laugh","Singin' in the Rain",1952],["6RK76ikiQGgAxRb7AKN5f3","I Could Have Danced All Night","My Fair Lady",1956],["4gphxUgq0JSFv2BCLhNDiE","Jailhouse Rock","Jailhouse Rock",1957],["71LoilVErjHICT2y5Qxz2E","America","West Side Story",1957],["0q5L3RndnEB9XkUQVpa0Mk","Seventy-Six Trombones","The Music Man",1957],["0shjMUgTUBfAkIjMY3TOmK","Do-Re-Mi","The Sound of Music",1959],["57guXfQsRuFHIaVAiwj1nt","Consider Yourself","Oliver!",1960],["6yMboa6xoDITpExh6nZb5g","Don't Rain on My Parade","Funny Girl",1964],["7vvnz6fQL16iWA0X8WDWy8","Hello, Dolly!","Hello, Dolly!",1963],["4selbf6DdWyEShYifYmfzU","If I Were a Rich Man","Fiddler on the Roof",1964],["7fImDWw5bcUhRbZ0w1ny4J","Supercalifragilisticexpialidocious","Mary Poppins",1964],["217RsQ8R5s4KgtGA7Sbgor","The Impossible Dream","Man of La Mancha",1965],["2YoBY2ZcHo1v9Q4GOpi6LN","Big Spender","Sweet Charity",1965],["6clRS0CUiYm3avULFGXeWL","Cabaret","Cabaret",1966],["7h5crXBSY5SSpXRIlklv74","The Bare Necessities","The Jungle Book",1967],["5blhQziDkdpy2pQYxoT97Y","Aquarius","Hair",1967],["7c70ZY1xbh3EAeoxFlvdqv","Any Dream Will Do","Joseph and the Amazing Technicolor Dreamcoat",1968],["56eG1LGbaPgF3zAjpXyV5m","I Don't Know How to Love Him","Jesus Christ Superstar",1970],["19wFgV6CfNT8tGwYXFZLu5","Being Alive","Company",1970],["3aCzV8NsuqgNGjwRK1CLNB","Day by Day","Godspell",1971],["2AVkArcfALVk2X8sfPRzya","Summer Nights","Grease (ταινία)",1978],["6tdSdLJl9bjCSuxhqGKRMO","Mein Herr","Cabaret (ταινία)",1972],["4qtbwXxoBxVBepguFIsppK","Corner of the Sky","Pippin",1972],["70CSaWc1gEy0xURVLpudzR","Send in the Clowns","A Little Night Music",1973],["4EKaSwRMAxchjKjGCKrvfy","Time Warp","The Rocky Horror Show",1973],["0OIQxUqmzExTkME0S5dX0c","Ease on Down the Road","The Wiz (ταινία)",1978],["5fgx0ESgqggaMHpvanZvJv","All That Jazz","Chicago",1975],["5dUGIBQ17T0Ml5joelybOF","One","A Chorus Line",1975],["2VZr9156muGFqn4uWmQeKZ","Don't Cry for Me Argentina","Evita",1976],["1AXO42HiJSTgPq7KbJAEjp","Tomorrow","Annie",1976],["0B9x2BRHqj3Qer7biM3pU3","You're the One That I Want","Grease (ταινία)",1978],["1cLlmK3FxeKC1TfbkwSWtM","The Ballad of Sweeney Todd","Sweeney Todd",1979],["4Fx3LVYQXplhz70cfoqbgq","Rainbow Connection","The Muppet Movie",1979],["5CI1FP2Volc9wjz2MBZsGx","Fame","Fame",1980],["697kFTt1wZeJglXxS57Dms","Memory","Cats",1981],["4SVzZGlbBWlT1oOfwWTwbQ","Suddenly Seymour","Little Shop of Horrors",1982],["1xgqGXZW1udHCjuwjeRDVO","One Night in Bangkok","Chess",1984],["2M3E9wbFtqdkSGkhfHikFh","I Know Him So Well","Chess",1984],["13LT9Y0RP7C9KhNIvroXLi","I Dreamed a Dream","Les Misérables",1985],["3DWVpVk5PTZomu7LBwhtYX","The Phantom of the Opera","The Phantom of the Opera",1986],["6Lnp4uVcMO2huN8ysWaKlP","The Music of the Night","The Phantom of the Opera",1986],["1MPd109cX9mB9Os1KbsNw7","No One Is Alone","Into the Woods",1986],["7gHc1qTfULiZEJufXZi83b","The Last Night of the World","Miss Saigon",1989],["4qqfI5oNO53a6W7nWfutKH","Under the Sea","The Little Mermaid",1989],["5J4pDyvjRrYfcgHetKjKSj","Part of Your World","The Little Mermaid",1989],["6btdYzQ8eZFBrOlUKVHuz0","Be Our Guest","Beauty and the Beast",1991],["1hwdPQtFHISvZ9SXMkNrIK","A Whole New World","Aladdin",1992],["1D9S2wddBQyvjLpTlwmvlU","As If We Never Said Goodbye","Sunset Boulevard",1993],["0HU5JnVaKNTWf6GykV9Zn8","Circle of Life","The Lion King",1994],["5k3U0OGYBccHdKJJu3HrUN","Hakuna Matata","The Lion King",1994],["1OYOLWqKmhkFIx2KC9ek1a","Colors of the Wind","Pocahontas",1995],["1o94s9IFjJ570uTdkAEVva","Seasons of Love","Rent",1996],["0D1OY0M5A0qD5HGBvFmFid","Go the Distance","Hercules",1997],["2AILbz83cBnrAMAG06rZts","Reflection","Mulan",1998],["1fYm09PP9E06oukOTlNFmw","Come What May","Moulin Rouge!",2001],["4WETOI0rRKTLF1NqJ8E5Xf","You Can't Stop the Beat","Hairspray",2002],["0yM3VmM8gHEVGViKvAbQkc","Defying Gravity","Wicked",2003],["57Pk2GU0ABFYBbbcgYxqki","Popular","Wicked",2003],["185kYDE4tOe1dR3ljVMUeG","Electricity","Billy Elliot",2005],["7gF9RfiO8nBhFhBkLuiUrb","Breaking Free","High School Musical",2006],["0bUhthTjJuGN8c5D9WRRD3","Falling Slowly","Once",2006],["4dS1QQw8askb1KSDLCKuvK","In the Heights","In the Heights",2007],["64DXFDl2A6ObNy7iXFlZzZ","Naughty","Matilda",2010],["08hlFtp8y9S6YZmjBNvQ1I","Hello!","The Book of Mormon",2011],["7wPKI3MoEixp4m36JYbmQf","Raise You Up / Just Be","Kinky Boots",2012],["0qcr5FMsEO85NAQjrlDRKo","Let It Go","Frozen",2013],["4cxvludVmQxryrnx1m9FqL","My Shot","Hamilton",2015],["1H7Zqkq54andtaSSnLRrfp","You Will Be Found","Dear Evan Hansen",2016],["2D4BSm5Z8Hq5zYbSgJwEOh","She Used to Be Mine","Waitress",2015],["6XQHlsNu6so4PdglFkJQRJ","City of Stars","La La Land",2016],["3KzemxaWSSiYtnzOokd0Rs","How Far I'll Go","Moana",2016],["45aBsnKRWUzhwbcqOJLwfe","This Is Me","The Greatest Showman",2017],["65fpYBrI8o2cfrwf2US4gq","Rewrite the Stars","The Greatest Showman",2017],["3pCgIUkmRHKydu9HE03QKY","Remember Me","Coco",2017],["03GBiorLGTk7T4IScIl4jj","Ex-Wives","Six",2017],["2VxeLyX666F8uXCJ0dZF8B","Shallow","A Star Is Born",2018],["52xJxFP6TqMuO4Yt0eOkMz","We Don't Talk About Bruno","Encanto",2021],["0bJ10CK6aecoi3FEJIbb5d","Αγάπη που 'γινες δίκοπο μαχαίρι","Στέλλα",1955],["2nQvkz3SFOWLOce31csNGi","Μες σ' αυτή τη βάρκα","Μανταλένα",1960],["6J7m06SqD7Zb8zvJFOXvop","Τα παιδιά του Πειραιά","Ποτέ την Κυριακή",1960],["4iKYIn46b4Y5b3IBH7OR4P","Αν σ' αρνηθώ αγάπη μου","Φτωχαδάκια και λεφτάδες",1961],["5phnc28yCGn2nVhMiX7lsr","Τράβα μπρος","Η Αλίκη στο Ναυτικό",1961],["4N3tzmcGAWdwBrFH29BF5B","Η πρώτη μας νύχτα","Μερικοί το προτιμούν κρύο",1963],["2W0qJJZcWVzKcs5x3eDFdu","Ο χορός του Ζορμπά (Συρτάκι)","Αλέξης Ζορμπάς",1964],["6BGINqdq0J3mgtdMhONDYO","Υπομονή","Μοντέρνα Σταχτοπούτα",1965],["1Pn9IYHLYk3pVXl22VE5Q6","Έχω στενάχωρη καρδιά","Μερικοί το προτιμούν κρύο",1962],["0AXTnporTVGaQFzP3tMmE0","Του αγοριού απέναντι","Μια κυρία στα μπουζούκια",1967],["7kUMquBJPPQtxLOmXnY9Va","Άνοιξε πέτρα","Γοργόνες και μάγκες",1968],["3cG8eoKmvX4Rg1mwV9lTG2","Θα πιω απόψε το φεγγάρι","Γοργόνες και μάγκες",1968],["16DUU2ZOjRcDU6xtAoywtP","Τι σου 'κανα και πίνεις","Όλγα αγάπη μου",1968],["33KLMNAJ1A80YKwzVnyyU9","Δώσ' μου τ' αθάνατο νερό","Η Παριζιάνα",1969],["5iQAg4Y9j9ixnpwIKmPpBe","Δαίμονες","Δαίμονες",1991],["0eYfK1s77PNgXnuZpBQbXn","Η μουσική του ανέμου","Μάλα: Η Μουσική του Ανέμου",2001],["5Mb2hgBcVMp0UzGKaSODvf","Ain't Misbehavin'","Hot Chocolates",1929],["5qWXXF3On2xUfVu1ND1NLN","Cheek to Cheek","Top Hat",1935],["0E2ARPr6Anq8l4dwsu8hbP","Some Day My Prince Will Come","Snow White and the Seven Dwarfs",1937],["2BAPhYnoH4CWCPU2yPphc5","Bibbidi-Bobbidi-Boo","Cinderella",1949],["7mqiqyz0dddDRerw6981wB","Whatever Lola Wants","Damn Yankees",1955],["0L1SnH7qKDMbuMwH4QmsHp","Superstar","Jesus Christ Superstar",1969],["4f4HLo6L9CJNhD4mEYxrCL","Pure Imagination","Willy Wonka & the Chocolate Factory",1971],["3LisyzjjwJM3exOcrIEdcZ","Cell Block Tango","Chicago",1975],["0b6JbTrgOC4nPaf5sTkY3H","I Am What I Am","La Cage aux Folles",1983],["6W2VbtvMrDXm5vYeB7amkO","Footloose","Footloose",1984],["6cdcZzuQzUhspZo2aJfKaH","One Day More","Les Misérables",1985],["6Zd6gSMyyjSybIw4lK9Ecy","Somewhere Out There","An American Tail",1986],["5vvePm3qbRRatKssQ9K6OB","Journey to the Past","Anastasia",1997],["0JN7vUgUolHGHFrOR8xk7S","When You Believe","The Prince of Egypt",1998],["28UMEtwyUUy5u0UWOVHwiI","I'll Make a Man Out of You","Mulan",1998],["4e51xdDLaQW08LHNhdkwl9","Mama Who Bore Me","Spring Awakening",2006],["1OzSfjFW08DTD51XoNnog7","That's How You Know","Enchanted",2007],["2yi7HZrBOC4bMUSTcs4VK6","Do You Want to Build a Snowman?","Frozen",2013],["5L5N8YOsBxdzR9h9sudBgG","Dead Girl Walking","Heathers",2013],["3dP0pLbg9OfVwssDjp9aT0","Satisfied","Hamilton",2015],["1gAqEg0gMyxJrM4DOOaYEA","You're Welcome","Moana",2016],["3Z0oQ8r78OUaHvGPiDBR3W","Into the Unknown","Frozen II",2019],["5DJgVGikMm9NKyJO2wvDF6","This Wish","Wish",2023],["5zgbAqSzbhTabnlRuutw3X","Beyond","Moana 2",2024],["5Cp75TUMrHF6c8xbhdligS","Golden","KPop Demon Hunters",2025],["17pxKu1FOfd4Wp4q4X9TVx","Για ένα όνειρο ζούμε","Μάλα: Η Μουσική του Ανέμου",2001],["0DDTbMfgYvkvVBpcmoe9bm","On the Steps of the Palace","Into the Woods",1987],["6VQwdr2tX48Tl1xfLxGhSI","Still Hurting","The Last Five Years",2001],["3IaJTfdXjAeDmFhqnihcv0","Φίλοι κι αδέλφια","Το μεγάλο μας τσίρκο",1973],["7pziVpL4r7iua7Zqh42dG1","Welcome to the Rock","Come From Away",2013],["63y2aL2dT6zzw8FOSLaNrp","This Is Halloween","The Nightmare Before Christmas",1993],["7cX2nwvVfWW3bfScg2f15K","Out There","The Hunchback of Notre Dame",1996],["3PuP8e9vhYR0g9mVUUzMrE","I Wanna Be a Producer","The Producers",2001],["22qId7VsCEihHf9uvJvT2C","It Sucks to Be Me","Avenue Q",2003],["6klpXs2uAjagnZMFkt4qkl","I See the Light","Tangled",2010],["3PzAUMMxPcaXEfWEvMx469","Say My Name","Beetlejuice",2018],["1PXMSqKAyJhPfp9UW91sSj","Wait for Me","Hadestown",2010],["4nI8e3fy1hHvhCvJURv5JI","Mamma Mia","Mamma Mia! (ταινία)",2008],["760jhRscwGbIIe1m1IIQpU","Surface Pressure","Encanto",2021],["0Xz5CpBCzusTFmFA3ufFpO","Great Expectations","The Outsiders",2023],["7ePtK2S2E7szmDO5OTEdDi","Corn Puddin'","Schmigadoon!",2021],["5BTWh85WbDMSsQTvkw8WEI","For Her","The Great Gatsby",2023],["0JpUwZFX0wDJEangcWDKUN","Maybe Happy Ending","Maybe Happy Ending",2020],["72R4EEPkIrogQxTCcnEvJB","New York","Two Strangers (Carry a Cake Across New York)",2023],["5POzg2k4cmzaxfUhaJ7PRE","Pretty Little Dead Things","Paddington The Musical",2025],["7fjmYUeonVOEyr0lYOKvMy","I've Got No Strings","Pinocchio",1940],["4SKxCjWM2s42jX2KsL8GJr","Baby Mine","Dumbo",1941],["195Ic4yPV2ITlcvmQbwWQC","He's a Tramp","Lady and the Tramp",1955],["2urMIG2y7CsnH206CxykV0","Once Upon a Dream","Sleeping Beauty",1959],["2dAOKHKapOngJv8sMI8GGZ","Ev'rybody Wants to Be a Cat","The Aristocats",1970],["0mWXrr6HQZUhCQG4JMkT2e","Oo-De-Lally","Robin Hood",1973],["2GLyruWagsv8o7aGNXboH1","Almost There","The Princess and the Frog",2009],["02sy7FAs8dkDNYsHp4Ul3f","Soda Pop","KPop Demon Hunters",2025],["0cXFXgFns7sIMmTpqyGRmD","Xanadu","Xanadu",1980],["7KhhMI6XIc9hwLBSfuZ7By","Out Here on My Own","Fame",1980],["3ZPpFEandljtmTnz8D4trH","And I Am Telling You I'm Not Going","Dreamgirls",1981],["4EHZ571PqEo5hH4HSegSA3","Magic Dance","Labyrinth",1986],["0wGh31bYM4IuRdJ7xTvgKN","Why Should I Worry?","Oliver & Company",1988],["1ophNUzxgwylprQG6LrxOc","Love Changes Everything","Aspects of Love",1989],["2rJFFUEl1LURkV0b0OARXx","Beauty and the Beast","Beauty and the Beast",1991],["70uZXOG2KTAHwcAgp4QyYr","Friend Like Me","Aladdin",1992],["78JPL7uIfs6Imm57r1QETk","You Must Love Me","Evita (ταινία)",1996],["0PKmDncVOiNQLO6D1P6PXi","I Won't Say (I'm in Love)","Hercules",1997],["5gEcBFhGrtUF67C6FQFzA0","My Strongest Suit","Aida",1998],["2qfylXbmlKUBqWq7rDaaml","Fortune Favors the Brave","Aida",2000],["2stkLJ0JNcXkIRDNF3ld6c","You've Got a Friend in Me","Toy Story",1995],["6UpHXvq9pkxodHcyVUSyu8","Memphis Lives in Me","Memphis",2004],["3Ubu7tPwsa1MBNiCJ5qFlx","Steal Your Rock 'n' Roll","Memphis",2003]];
+/* If a Spotify link on a printed card stops working, map its old track id to a new one here. */
+const REMAP = {};
+
+const SCOPES = "user-modify-playback-state user-read-playback-state";
+const K = { cid:"hm_cid", tok:"hm_tok", ver:"hm_ver", state:"hm_state", dev:"hm_dev", pend:"hm_pend" };
+const $ = id => document.getElementById(id);
+const byId = new Map(SONGS.map((s, i) => [s[0], { id:s[0], title:s[1], show:s[2], year:s[3], n:i + 1 }]));
+const ls = { get:k => { try { return localStorage.getItem(k); } catch(e) { return null; } },
+             set:(k, v) => { try { localStorage.setItem(k, v); } catch(e) {} },
+             del:k => { try { localStorage.removeItem(k); } catch(e) {} } };
+
+const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, "");
+let current = null, playing = false, devName = "";
+
+/* ---------- screens & messages ---------- */
+function show(id) { for (const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id === id); }
+function setStatus(t, sub) { $("status").textContent = t; if (sub !== undefined) $("sub").textContent = sub; }
+function msg(html) { const m = $("msg"); m.innerHTML = html || ""; m.classList.toggle("on", !!html); }
+function setPlaying(p) { playing = p; $("eq").classList.toggle("on", p); $("btnPause").textContent = p ? "⏸ Παύση" : "▶ Συνέχεια"; }
+function foot() {
+  $("foot").innerHTML = ls.get(K.tok)
+    ? "Παίζει σε: <b>" + (devName || "αυτόματη επιλογή") + "</b> · <button id='footDev'>αλλαγή</button>"
+    : "";
+  const b = $("footDev"); if (b) b.onclick = openSheet;
+}
+
+/* ---------- auth (PKCE, no secret) ---------- */
+function randStr(n) {
+  const c = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", a = new Uint8Array(n);
+  crypto.getRandomValues(a); return Array.from(a, x => c[x % c.length]).join("");
+}
+async function challenge(v) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v));
+  return btoa(String.fromCharCode(...new Uint8Array(d))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+async function login() {
+  const ver = randStr(64), st = randStr(16);
+  ls.set(K.ver, ver); ls.set(K.state, st);
+  const q = new URLSearchParams({ response_type:"code", client_id:ls.get(K.cid), scope:SCOPES, redirect_uri:redirectUri(),
+    code_challenge_method:"S256", code_challenge:await challenge(ver), state:st });
+  location.href = "https://accounts.spotify.com/authorize?" + q;
+}
+async function tokenRequest(params) {
+  const r = await fetch("https://accounts.spotify.com/api/token", { method:"POST",
+    headers:{ "Content-Type":"application/x-www-form-urlencoded" }, body:new URLSearchParams(params) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Error(j.error_description || j.error || ("HTTP " + r.status));
+  const old = JSON.parse(ls.get(K.tok) || "{}");
+  ls.set(K.tok, JSON.stringify({ a:j.access_token, r:j.refresh_token || old.r, exp:Date.now() + (j.expires_in - 60) * 1000 }));
+}
+async function handleRedirect() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has("code") && !q.has("error")) return;
+  const code = q.get("code"), st = q.get("state"), err = q.get("error");
+  history.replaceState(null, "", redirectUri());
+  if (err) throw new Error("Spotify: " + err);
+  if (st !== ls.get(K.state)) throw new Error("Λάθος state — ξαναδοκίμασε τη σύνδεση.");
+  await tokenRequest({ grant_type:"authorization_code", code, redirect_uri:redirectUri(), client_id:ls.get(K.cid), code_verifier:ls.get(K.ver) });
+  ls.del(K.ver); ls.del(K.state);
+}
+async function accessToken() {
+  const t = JSON.parse(ls.get(K.tok) || "null");
+  if (!t) throw new Error("NOAUTH");
+  if (Date.now() < t.exp) return t.a;
+  await tokenRequest({ grant_type:"refresh_token", refresh_token:t.r, client_id:ls.get(K.cid) });
+  return JSON.parse(ls.get(K.tok)).a;
+}
+async function api(method, path, body, retry = true) {
+  let tok;
+  try { tok = await accessToken(); }
+  catch (e) { ls.del(K.tok); route(); throw new Error("Χρειάζεται ξανά σύνδεση με Spotify."); }
+  const r = await fetch("https://api.spotify.com/v1" + path, { method,
+    headers:Object.assign({ Authorization:"Bearer " + tok }, body ? { "Content-Type":"application/json" } : {}),
+    body:body ? JSON.stringify(body) : undefined });
+  if (r.status === 401 && retry) {
+    const t = JSON.parse(ls.get(K.tok) || "{}"); t.exp = 0; ls.set(K.tok, JSON.stringify(t));
+    return api(method, path, body, false);
+  }
+  return r;
+}
+async function apiError(r) {
+  const j = await r.json().catch(() => ({}));
+  const reason = (j.error && (j.error.reason || j.error.message)) || ("HTTP " + r.status);
+  if (r.status === 403) return "Το Spotify αρνήθηκε (" + reason + "). Χρειάζεται Premium, και ο λογαριασμός να είναι αυτός του app ή στη λίστα χρηστών του.";
+  if (r.status === 429) return "Πολλά αιτήματα στο Spotify — περίμενε λίγα δευτερόλεπτα.";
+  return "Σφάλμα Spotify: " + reason;
+}
+
+/* ---------- devices ---------- */
+async function devices() {
+  const r = await api("GET", "/me/player/devices");
+  if (!r.ok) throw new Error(await apiError(r));
+  return ((await r.json()).devices || []).filter(d => !d.is_restricted && d.id);
+}
+async function pickDevice() {
+  const list = await devices(), saved = ls.get(K.dev);
+  const d = list.find(x => x.id === saved) || list.find(x => x.is_active) || list.find(x => x.type === "Smartphone") || list[0];
+  devName = d ? d.name : ""; foot();
+  return d || null;
+}
+const NODEVICE = "Δεν βρέθηκε ανοιχτό Spotify. <a href='spotify:'>Άνοιξε το Spotify</a>, γύρνα εδώ και ξανασκάναρε την κάρτα.";
+
+/* ---------- playback ---------- */
+async function play(id) {
+  current = byId.get(id) || { id, title:"(εκτός λίστας)", show:"", year:"", n:0 };
+  $("answer").classList.remove("on"); msg("");
+  setStatus("Ξεκινά…", ""); setPlaying(false);
+  for (const b of ["btnPause", "btnRestart", "btnReveal"]) $(b).disabled = false;
+  try {
+    const dev = await pickDevice();
+    if (!dev) { setStatus("Δεν παίζει", ""); msg(NODEVICE); return; }
+    const path = "/me/player/play?device_id=" + encodeURIComponent(dev.id);
+    const body = { uris:["spotify:track:" + (REMAP[id] || id)], position_ms:0 };
+    let r = await api("PUT", path, body);
+    if (r.status === 404) {
+      await api("PUT", "/me/player", { device_ids:[dev.id], play:false });
+      await new Promise(res => setTimeout(res, 700));
+      r = await api("PUT", path, body);
+    }
+    if (r.ok) { setPlaying(true); setStatus("Παίζει ♪", "Μάντεψε τη χρονιά"); }
+    else if (r.status === 404) { setStatus("Δεν παίζει", ""); msg(NODEVICE); }
+    else { setStatus("Δεν παίζει", ""); msg(await apiError(r)); }
+  } catch (e) { setStatus("Δεν παίζει", ""); msg(e.message); }
+}
+async function togglePause() {
+  const d = ls.get(K.dev) ? "?device_id=" + encodeURIComponent(ls.get(K.dev)) : "";
+  const r = await api("PUT", playing ? "/me/player/pause" + d : "/me/player/play" + d);
+  if (r.ok) setPlaying(!playing); else msg(await apiError(r));
+}
+async function restart() {
+  const r = await api("PUT", "/me/player/seek?position_ms=0");
+  if (r.ok) { msg(""); if (!playing) await togglePause(); } else msg(await apiError(r));
+}
+
+/* ---------- reading a card ---------- */
+function parseCode(text) {
+  let m = text.match(/open\.spotify\.com\/(?:intl-[a-z]{2}(?:-[a-z]{2})?\/)?track\/([A-Za-z0-9]{22})/) || text.match(/spotify:track:([A-Za-z0-9]{22})/);
+  if (m) return m[1];
+  m = text.match(/[?&]c=(\d{1,3})\b/);
+  if (m && SONGS[+m[1] - 1]) return SONGS[+m[1] - 1][0];
+  return null;
+}
+
+/* ---------- scanner ---------- */
+let stream = null, scanning = false, detector = null;
+async function openScanner() {
+  msg(""); $("scanHint").textContent = "Στόχευσε το QR της κάρτας";
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:"environment" }, width:{ ideal:1280 } }, audio:false });
+  } catch (e) { msg("Δεν δόθηκε πρόσβαση στην κάμερα. Επίτρεψέ τη στις ρυθμίσεις του browser και ξαναδοκίμασε."); return; }
+  const v = $("video"); v.srcObject = stream; $("scan").classList.add("on");
+  await v.play().catch(() => {});
+  try {
+    if (!detector && "BarcodeDetector" in window && (await BarcodeDetector.getSupportedFormats()).includes("qr_code"))
+      detector = new BarcodeDetector({ formats:["qr_code"] });
+  } catch (e) { detector = null; }
+  scanning = true; tick();
+}
+function closeScanner() {
+  scanning = false; $("scan").classList.remove("on");
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+}
+const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently:true });
+async function tick() {
+  if (!scanning) return;
+  const v = $("video"); let text = null;
+  if (v.readyState >= 2 && v.videoWidth) {
+    try {
+      if (detector) { const c = await detector.detect(v); if (c.length) text = c[0].rawValue; }
+      else {
+        const s = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight));
+        cv.width = Math.round(v.videoWidth * s); cv.height = Math.round(v.videoHeight * s);
+        cx.drawImage(v, 0, 0, cv.width, cv.height);
+        const img = cx.getImageData(0, 0, cv.width, cv.height);
+        const q = jsQR(img.data, img.width, img.height, { inversionAttempts:"attemptBoth" });
+        if (q) text = q.data;
+      }
+    } catch (e) {}
+  }
+  if (text) {
+    const id = parseCode(text);
+    if (id) { if (navigator.vibrate) navigator.vibrate(60); closeScanner(); play(id); return; }
+    $("scanHint").textContent = "Αυτός ο κωδικός δεν είναι κάρτα του παιχνιδιού";
+  }
+  setTimeout(tick, detector ? 120 : 160);
+}
+
+/* ---------- settings sheet ---------- */
+async function openSheet() {
+  $("sheet").classList.add("on"); $("devList").innerHTML = "<div class='sub'>Φόρτωση…</div>";
+  try {
+    const list = await devices(), saved = ls.get(K.dev);
+    $("devList").innerHTML = list.length ? "" : "<div class='sub'>Καμία συσκευή. Άνοιξε το Spotify και πάτα «Ανανέωση».</div>";
+    for (const d of list) {
+      const b = document.createElement("button");
+      b.className = "dev" + (d.id === saved ? " sel" : "");
+      b.innerHTML = "<b>" + d.name.replace(/</g, "&lt;") + "</b><br><small>" + d.type + (d.is_active ? " · ενεργή" : "") + "</small>";
+      b.onclick = () => { ls.set(K.dev, d.id); devName = d.name; foot(); openSheet(); };
+      $("devList").appendChild(b);
+    }
+  } catch (e) { $("devList").innerHTML = "<div class='sub'>" + e.message + "</div>"; }
+}
+
+/* ---------- wiring ---------- */
+let wake = null;
+async function keepAwake() { try { if (!wake && navigator.wakeLock) { wake = await navigator.wakeLock.request("screen"); wake.onrelease = () => wake = null; } } catch (e) {} }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") wake = null; });
+
+$("redirectUri").textContent = redirectUri();
+$("btnCopy").onclick = async () => { try { await navigator.clipboard.writeText(redirectUri()); $("btnCopy").textContent = "Αντιγράφηκε ✓"; } catch (e) {} };
+$("btnSaveCid").onclick = () => { const v = $("cid").value.trim(); if (/^[0-9a-f]{32}$/i.test(v)) { ls.set(K.cid, v); route(); } else alert("Το Client ID είναι 32 χαρακτήρες (0-9, a-f)."); };
+$("btnConnect").onclick = login;
+$("btnScan").onclick = () => { keepAwake(); openScanner(); };
+$("btnScanClose").onclick = closeScanner;
+$("btnPause").onclick = () => togglePause().catch(e => msg(e.message));
+$("btnRestart").onclick = () => restart().catch(e => msg(e.message));
+$("btnSettings").onclick = openSheet;
+$("btnSheetClose").onclick = () => $("sheet").classList.remove("on");
+$("btnRefreshDev").onclick = openSheet;
+$("btnLogout").onclick = () => { ls.del(K.tok); ls.del(K.dev); devName = ""; $("sheet").classList.remove("on"); route(); };
+$("btnResetCid").onclick = () => { ls.del(K.cid); ls.del(K.tok); ls.del(K.dev); $("sheet").classList.remove("on"); route(); };
+const rv = $("btnReveal"), ans = $("answer");
+const showAns = e => { e.preventDefault(); if (!current) return;
+  ans.innerHTML = "<b>" + current.title + "</b><span>" + current.show + "</span><span class='yr'>" + current.year + "</span>"; ans.classList.add("on"); };
+const hideAns = () => ans.classList.remove("on");
+rv.addEventListener("pointerdown", showAns); rv.addEventListener("pointerup", hideAns);
+rv.addEventListener("pointerleave", hideAns); rv.addEventListener("pointercancel", hideAns);
+rv.addEventListener("contextmenu", e => e.preventDefault());
+
+function route() {
+  foot();
+  if (!ls.get(K.cid)) return show("scrSetup");
+  if (!ls.get(K.tok)) return show("scrConnect");
+  show("scrGame");
+}
+
+(async () => {
+  /* a card link opened by the phone camera: ?c=12 or ?t=<track id> — remembered across the Spotify login */
+  const q = new URLSearchParams(location.search);
+  const direct = q.get("t") || (q.get("c") && SONGS[+q.get("c") - 1] && SONGS[+q.get("c") - 1][0]);
+  if (direct) ls.set(K.pend, direct);
+  try { await handleRedirect(); } catch (e) { route(); msg(e.message); return; }
+  if (q.has("c") || q.has("t")) history.replaceState(null, "", redirectUri());
+  route();
+  const pend = ls.get(K.pend);
+  if (pend && ls.get(K.tok)) { ls.del(K.pend); play(pend); }
+  else if (ls.get(K.tok)) pickDevice().catch(() => {});
+})();
+</script>
+</body>
+</html>
