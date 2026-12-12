@@ -4,42 +4,77 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#111318">
+<meta name="theme-color" content="#150a0e">
 <title>Hitster Musicals</title>
 <style>
-  :root { --bg:#111318; --card:#1b1e26; --line:#2a2f3a; --text:#f2f2f4; --mute:#9aa0ad; --acc:#ff3d6e; --ok:#3ddc97; --warn:#ffb020; }
+  :root { --bg:#150a0e; --card:#22121a; --line:#4a2a2f; --text:#f7efe2; --mute:#bba99c; --acc:#e0334f; --gold:#e8b94a;
+    --ok:#3ddc97; --warn:#ffb020; --serif:Georgia, "Times New Roman", serif; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { margin:0; height:100%; background:var(--bg); color:var(--text);
     font:16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
-  body { display:flex; flex-direction:column; min-height:100dvh;
-    padding:max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
-  header { display:flex; justify-content:space-between; align-items:center; }
-  header h1 { font-size:15px; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); margin:0; font-weight:600; }
-  .icon-btn { background:none; border:0; color:var(--mute); font-size:22px; padding:6px; }
+  body { display:flex; flex-direction:column; min-height:100dvh; position:relative; overflow-x:hidden;
+    padding:max(16px, env(safe-area-inset-top)) 30px max(16px, env(safe-area-inset-bottom));
+    /* warm spotlight on the stage */
+    background:radial-gradient(ellipse 70% 55% at 50% 58%, rgba(255,214,150,.13), transparent 70%), var(--bg); }
+  /* velvet curtains at the sides and a scalloped valance on top */
+  body::before, body::after { content:""; position:fixed; top:0; bottom:0; width:18px; z-index:0; pointer-events:none;
+    background:repeating-linear-gradient(90deg, #4d0c18 0 4px, #8e1b2c 4px 9px, #5f1020 9px 13px, #3a0912 13px 18px);
+    box-shadow:0 0 18px rgba(0,0,0,.6); }
+  body::before { left:0; border-bottom-right-radius:60% 30px; }
+  body::after { right:0; border-bottom-left-radius:60% 30px; }
+  @media (min-width:600px) { body::before, body::after { width:46px;
+    background:repeating-linear-gradient(90deg, #4d0c18 0 6px, #8e1b2c 6px 14px, #5f1020 14px 20px, #3a0912 20px 23px); } }
+  .valance { position:fixed; left:0; right:0; top:0; height:14px; z-index:1; pointer-events:none;
+    background:radial-gradient(circle at 12px -4px, #8e1b2c 13px, #5f1020 14px, transparent 15px) 0 0/24px 14px repeat-x;
+    filter:drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+  header, main, footer { position:relative; z-index:2; }
+  header { display:flex; justify-content:center; align-items:center; padding-top:8px; }
+  /* marquee sign with bulbs */
+  .marquee { position:relative; padding:9px 22px 8px; border-radius:12px; border:2px solid var(--gold);
+    background:linear-gradient(#2a1418, #1c0d11); box-shadow:0 0 22px rgba(232,185,74,.18), inset 0 0 12px rgba(0,0,0,.6); }
+  .marquee::before { content:""; position:absolute; inset:3px; border-radius:9px; pointer-events:none;
+    background:
+      radial-gradient(circle, #ffe7a8 1.6px, transparent 2.4px) 0 0/12px 100% repeat-x,
+      radial-gradient(circle, #ffe7a8 1.6px, transparent 2.4px) 0 100%/12px 6px repeat-x;
+    background-size:12px 6px, 12px 6px; background-position:6px 0, 0 100%;
+    animation:bulbs 1.6s steps(2) infinite; opacity:.9; }
+  @keyframes bulbs { 50% { opacity:.45; } }
+  header h1 { margin:0; font-family:var(--serif); font-weight:700; font-size:21px; letter-spacing:.06em; color:var(--gold);
+    text-shadow:0 0 10px rgba(232,185,74,.45); white-space:nowrap; }
+  header h1 em { font-style:italic; font-weight:400; color:var(--text); }
+  .icon-btn { position:absolute; right:-6px; top:50%; transform:translateY(-35%); background:none; border:0; color:var(--mute); font-size:22px; padding:6px; }
   main { flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:22px; text-align:center; }
   .screen { display:none; width:100%; max-width:420px; flex-direction:column; align-items:center; gap:18px; }
   .screen.on { display:flex; }
-  .status { font-size:26px; font-weight:700; min-height:36px; }
+  .status { font-family:var(--serif); font-size:28px; font-weight:700; min-height:36px; }
   .sub { color:var(--mute); font-size:15px; min-height:21px; }
   .eq { display:flex; gap:6px; height:46px; align-items:flex-end; opacity:0; transition:opacity .3s; }
   .eq.on { opacity:1; }
-  .eq i { width:9px; background:var(--acc); border-radius:3px; animation:eq 1s ease-in-out infinite; }
+  .eq i { width:9px; background:linear-gradient(#ffe7a8, var(--gold)); border-radius:3px; animation:eq 1s ease-in-out infinite;
+    box-shadow:0 0 8px rgba(232,185,74,.5); }
   .eq i:nth-child(2){animation-delay:.15s} .eq i:nth-child(3){animation-delay:.3s} .eq i:nth-child(4){animation-delay:.45s} .eq i:nth-child(5){animation-delay:.6s}
   @keyframes eq { 0%,100%{height:10px} 50%{height:46px} }
-  .big { width:100%; border:0; border-radius:18px; padding:22px 16px; font-size:21px; font-weight:700;
-    background:var(--acc); color:#fff; }
+  .big { width:100%; border:0; border-radius:18px; padding:22px 16px; font-size:21px; font-weight:700; color:#fff;
+    background:linear-gradient(180deg, #ef4a63, #b81f3b); box-shadow:inset 0 0 0 2px rgba(232,185,74,.75), inset 0 0 0 5px rgba(0,0,0,.15), 0 8px 24px rgba(224,51,79,.3);
+    text-shadow:0 1px 2px rgba(0,0,0,.3); }
   .big:active { transform:scale(.98); }
   .row { display:flex; gap:12px; width:100%; }
   .sec { flex:1; border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:14px;
     padding:15px 10px; font-size:16px; font-weight:600; }
   .sec:disabled { opacity:.35; }
-  .reveal { width:100%; border:1px dashed var(--line); border-radius:14px; padding:14px; color:var(--mute);
-    background:transparent; font-size:15px; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; }
-  .answer { width:100%; min-height:86px; border-radius:14px; background:var(--card); padding:14px; display:none; }
-  .answer.on { display:block; }
+  /* reveal button and answer look like a theatre ticket */
+  .reveal { width:100%; border:1.5px dashed rgba(232,185,74,.55); border-radius:14px; padding:14px; color:var(--gold);
+    background:rgba(232,185,74,.05); font-size:15px; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; }
+  .reveal:disabled { opacity:.4; }
+  .answer { width:100%; min-height:86px; border-radius:10px; padding:14px 22px 12px; display:none; color:#2a1418;
+    background:#f6ecd6;
+    -webkit-mask:radial-gradient(circle 9px at 0 50%, transparent 98%, #000) left/51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 98%, #000) right/51% 100% no-repeat;
+            mask:radial-gradient(circle 9px at 0 50%, transparent 98%, #000) left/51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 98%, #000) right/51% 100% no-repeat; }
+  .answer.on { display:block; animation:pop .18s ease-out; }
+  @keyframes pop { from { transform:scale(.96); opacity:.4; } }
   .answer b { display:block; font-size:19px; }
-  .answer span { color:var(--mute); }
-  .answer .yr { color:var(--acc); font-size:28px; font-weight:800; display:block; margin-top:4px; }
+  .answer span { color:#6b5446; font-family:var(--serif); font-style:italic; display:block; border-top:1px dashed #c9b48f; padding-top:6px; margin-top:4px; }
+  .answer .yr { color:var(--acc); font-family:var(--serif); font-style:normal; font-size:34px; font-weight:800; line-height:1.1; border:0; padding:0; margin:2px 0 0; }
   .msg { width:100%; border-radius:12px; padding:12px 14px; background:#2a1f12; color:#ffd89a; font-size:15px; text-align:left; display:none; }
   .msg.on { display:block; }
   .msg a { color:#fff; font-weight:700; }
@@ -56,7 +91,7 @@
   #scan.on { display:flex; }
   #scan video { flex:1; width:100%; object-fit:cover; }
   #scan .frame { position:absolute; left:50%; top:45%; width:64vw; max-width:300px; aspect-ratio:1; transform:translate(-50%,-50%);
-    border:3px solid rgba(255,255,255,.85); border-radius:22px; box-shadow:0 0 0 2000px rgba(0,0,0,.35); overflow:hidden;
+    border:3px solid var(--gold); border-radius:22px; box-shadow:0 0 0 2000px rgba(0,0,0,.45), 0 0 24px rgba(232,185,74,.45); overflow:hidden;
     --p:0; transition:border-color .15s; }
   #scan .frame::after { content:""; position:absolute; left:0; right:0; bottom:0; height:calc(var(--p) * 100%);
     background:rgba(61,220,151,.35); }
@@ -68,17 +103,19 @@
   /* sheet */
   #sheet { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:flex-end; z-index:20; }
   #sheet.on { display:flex; }
-  #sheet .panel { width:100%; max-width:520px; margin:0 auto; background:var(--card); border-radius:20px 20px 0 0;
+  #sheet .panel { width:100%; max-width:520px; margin:0 auto; background:var(--card); border-radius:20px 20px 0 0; border-top:2px solid var(--gold);
     padding:18px 16px max(18px, env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:10px; }
-  #sheet h2 { margin:0 0 4px; font-size:17px; }
+  #sheet h2 { margin:0 0 4px; font-size:19px; font-family:var(--serif); color:var(--gold); }
   .dev { width:100%; text-align:left; border:1px solid var(--line); border-radius:12px; padding:12px; background:var(--bg); color:var(--text); font-size:15px; }
-  .dev.sel { border-color:var(--acc); }
+  .dev.sel { border-color:var(--gold); }
   .dev small { color:var(--mute); }
+  @media (prefers-reduced-motion:reduce) { .marquee::before, .answer.on { animation:none; } }
 </style>
 </head>
 <body>
+<div class="valance"></div>
 <header>
-  <h1>Hitster · Musicals</h1>
+  <div class="marquee"><h1>Hitster <em>·</em> Musicals</h1></div>
   <button class="icon-btn" id="btnSettings" aria-label="Ρυθμίσεις">⚙︎</button>
 </header>
 
@@ -115,7 +152,7 @@
       <button class="sec" id="btnPause" disabled>⏸ Παύση</button>
       <button class="sec" id="btnRestart" disabled>⏮ Από την αρχή</button>
     </div>
-    <button class="reveal" id="btnReveal" disabled>Κράτα πατημένο για την απάντηση</button>
+    <button class="reveal" id="btnReveal" disabled>🎟 Κράτα πατημένο για την απάντηση</button>
     <div class="answer" id="answer"></div>
   </section>
 </main>
@@ -396,7 +433,7 @@ $("btnLogout").onclick = () => { ls.del(K.tok); ls.del(K.dev); devName = ""; $("
 $("btnResetCid").onclick = () => { ls.del(K.cid); ls.del(K.tok); ls.del(K.dev); $("sheet").classList.remove("on"); route(); };
 const rv = $("btnReveal"), ans = $("answer");
 const showAns = e => { e.preventDefault(); if (!current) return;
-  ans.innerHTML = "<b>" + current.title + "</b><span>" + current.show + "</span><span class='yr'>" + current.year + "</span>"; ans.classList.add("on"); };
+  ans.innerHTML = "<b>" + current.title + "</b><span class='yr'>" + current.year + "</span><span>" + current.show + "</span>"; ans.classList.add("on"); };
 const hideAns = () => ans.classList.remove("on");
 rv.addEventListener("pointerdown", showAns); rv.addEventListener("pointerup", hideAns);
 rv.addEventListener("pointerleave", hideAns); rv.addEventListener("pointercancel", hideAns);
