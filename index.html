@@ -240,11 +240,13 @@ async function devices() {
 }
 async function pickDevice() {
   const list = await devices(), saved = ls.get(K.dev);
-  const d = list.find(x => x.id === saved) || list.find(x => x.is_active) || list.find(x => x.type === "Smartphone") || list[0];
+  /* Play on a phone unless another device was picked in ⚙︎; never fall back to a laptop or speaker on its own. */
+  const phones = list.filter(x => x.type === "Smartphone");
+  const d = list.find(x => x.id === saved) || phones.find(x => x.is_active) || phones[0];
   devName = d ? d.name : ""; foot();
   return d || null;
 }
-const NODEVICE = "Δεν βρέθηκε ανοιχτό Spotify. <a href='spotify:'>Άνοιξε το Spotify</a>, γύρνα εδώ και ξανασκάναρε την κάρτα.";
+const NODEVICE = "Δεν βρέθηκε το Spotify στο κινητό. <a href='spotify:'>Άνοιξε το Spotify</a>, παίξε κάτι για ένα δευτερόλεπτο, γύρνα εδώ και ξανασκάναρε την κάρτα.";
 
 /* ---------- playback ---------- */
 async function play(id) {
@@ -300,33 +302,47 @@ async function openScanner() {
     if (!detector && "BarcodeDetector" in window && (await BarcodeDetector.getSupportedFormats()).includes("qr_code"))
       detector = new BarcodeDetector({ formats:["qr_code"] });
   } catch (e) { detector = null; }
-  scanning = true; tick();
+  lastId = null; hits = 0; scanning = true; tick();
 }
 function closeScanner() {
   scanning = false; $("scan").classList.remove("on");
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
 }
 const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently:true });
+/* The part of the camera picture that sits under the white frame (video uses object-fit: cover), plus a small margin. */
+function frameCrop(v) {
+  const vr = v.getBoundingClientRect(), fr = document.querySelector("#scan .frame").getBoundingClientRect();
+  const k = Math.max(vr.width / v.videoWidth, vr.height / v.videoHeight);
+  const ox = (v.videoWidth * k - vr.width) / 2, oy = (v.videoHeight * k - vr.height) / 2, m = fr.width * 0.08;
+  const x = Math.max(0, (fr.left - vr.left - m + ox) / k), y = Math.max(0, (fr.top - vr.top - m + oy) / k);
+  const w = Math.min(v.videoWidth - x, (fr.width + 2 * m) / k), h = Math.min(v.videoHeight - y, (fr.height + 2 * m) / k);
+  return { x, y, w, h };
+}
+let lastId = null, hits = 0;
 async function tick() {
   if (!scanning) return;
   const v = $("video"); let text = null;
   if (v.readyState >= 2 && v.videoWidth) {
     try {
-      if (detector) { const c = await detector.detect(v); if (c.length) text = c[0].rawValue; }
+      const c = frameCrop(v), s = Math.min(1, 640 / Math.max(c.w, c.h));
+      cv.width = Math.round(c.w * s); cv.height = Math.round(c.h * s);
+      cx.drawImage(v, c.x, c.y, c.w, c.h, 0, 0, cv.width, cv.height);
+      if (detector) { const r = await detector.detect(cv); if (r.length) text = r[0].rawValue; }
       else {
-        const s = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight));
-        cv.width = Math.round(v.videoWidth * s); cv.height = Math.round(v.videoHeight * s);
-        cx.drawImage(v, 0, 0, cv.width, cv.height);
         const img = cx.getImageData(0, 0, cv.width, cv.height);
-        const q = jsQR(img.data, img.width, img.height, { inversionAttempts:"attemptBoth" });
+        const q = jsQR(img.data, img.width, img.height, { inversionAttempts:"dontInvert" });
         if (q) text = q.data;
       }
     } catch (e) {}
   }
-  if (text) {
-    const id = parseCode(text);
-    if (id) { if (navigator.vibrate) navigator.vibrate(60); closeScanner(); play(id); return; }
-    $("scanHint").textContent = "Αυτός ο κωδικός δεν είναι κάρτα του παιχνιδιού";
+  const id = text ? parseCode(text) : null;
+  if (id) {
+    /* accept a card only after reading the same code twice in a row */
+    hits = id === lastId ? hits + 1 : 1; lastId = id;
+    if (hits >= 2) { lastId = null; hits = 0; if (navigator.vibrate) navigator.vibrate(60); closeScanner(); play(id); return; }
+  } else {
+    lastId = null; hits = 0;
+    if (text) $("scanHint").textContent = "Αυτός ο κωδικός δεν είναι κάρτα του παιχνιδιού";
   }
   setTimeout(tick, detector ? 120 : 160);
 }
