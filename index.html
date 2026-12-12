@@ -56,7 +56,11 @@
   #scan.on { display:flex; }
   #scan video { flex:1; width:100%; object-fit:cover; }
   #scan .frame { position:absolute; left:50%; top:45%; width:64vw; max-width:300px; aspect-ratio:1; transform:translate(-50%,-50%);
-    border:3px solid rgba(255,255,255,.85); border-radius:22px; box-shadow:0 0 0 2000px rgba(0,0,0,.35); }
+    border:3px solid rgba(255,255,255,.85); border-radius:22px; box-shadow:0 0 0 2000px rgba(0,0,0,.35); overflow:hidden;
+    --p:0; transition:border-color .15s; }
+  #scan .frame::after { content:""; position:absolute; left:0; right:0; bottom:0; height:calc(var(--p) * 100%);
+    background:rgba(61,220,151,.35); }
+  #scan .frame.lock { border-color:var(--ok); }
   #scan .bar { position:absolute; left:0; right:0; bottom:0; padding:18px 16px max(18px, env(safe-area-inset-bottom));
     display:flex; flex-direction:column; gap:10px; align-items:center; }
   #scan .hint { color:#fff; font-size:16px; text-shadow:0 1px 3px #000; }
@@ -302,10 +306,10 @@ async function openScanner() {
     if (!detector && "BarcodeDetector" in window && (await BarcodeDetector.getSupportedFormats()).includes("qr_code"))
       detector = new BarcodeDetector({ formats:["qr_code"] });
   } catch (e) { detector = null; }
-  lastId = null; hits = 0; scanning = true; tick();
+  resetLock(); scanning = true; tick();
 }
 function closeScanner() {
-  scanning = false; $("scan").classList.remove("on");
+  scanning = false; resetLock(); $("scan").classList.remove("on");
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
 }
 const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently:true });
@@ -318,7 +322,14 @@ function frameCrop(v) {
   const w = Math.min(v.videoWidth - x, (fr.width + 2 * m) / k), h = Math.min(v.videoHeight - y, (fr.height + 2 * m) / k);
   return { x, y, w, h };
 }
-let lastId = null, hits = 0;
+/* A card must stay in the frame for LOCK_MS before it plays; short misses (GRACE_MS) don't reset the lock. */
+const LOCK_MS = 1000, GRACE_MS = 400;
+let lockId = null, lockStart = 0, lastSeen = 0;
+function setLock(p) {
+  const f = document.querySelector("#scan .frame");
+  f.style.setProperty("--p", p); f.classList.toggle("lock", p > 0);
+}
+function resetLock() { lockId = null; setLock(0); }
 async function tick() {
   if (!scanning) return;
   const v = $("video"); let text = null;
@@ -335,13 +346,15 @@ async function tick() {
       }
     } catch (e) {}
   }
-  const id = text ? parseCode(text) : null;
+  const id = text ? parseCode(text) : null, now = performance.now();
   if (id) {
-    /* accept a card only after reading the same code twice in a row */
-    hits = id === lastId ? hits + 1 : 1; lastId = id;
-    if (hits >= 2) { lastId = null; hits = 0; if (navigator.vibrate) navigator.vibrate(60); closeScanner(); play(id); return; }
+    if (id !== lockId) { lockId = id; lockStart = now; }
+    lastSeen = now;
+    const p = Math.min(1, (now - lockStart) / LOCK_MS);
+    setLock(p); $("scanHint").textContent = "Κράτα σταθερά…";
+    if (p >= 1) { resetLock(); if (navigator.vibrate) navigator.vibrate(60); closeScanner(); play(id); return; }
   } else {
-    lastId = null; hits = 0;
+    if (lockId && now - lastSeen > GRACE_MS) { resetLock(); $("scanHint").textContent = "Στόχευσε το QR της κάρτας"; }
     if (text) $("scanHint").textContent = "Αυτός ο κωδικός δεν είναι κάρτα του παιχνιδιού";
   }
   setTimeout(tick, detector ? 120 : 160);
